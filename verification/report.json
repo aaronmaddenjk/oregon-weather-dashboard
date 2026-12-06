@@ -1,82 +1,82 @@
 {
  "calibration": {
-  "updated": "2026-12-05T12:10+00:00",
+  "updated": "2026-12-06T12:11+00:00",
   "window": [
-   "2026-10-21",
-   "2026-12-04"
+   "2026-10-22",
+   "2026-12-05"
   ],
-  "wet_station_days": 652,
+  "wet_station_days": 654,
   "trust": 0.96,
   "weights": {
    "ncep_nbm_conus": 0.322,
    "ecmwf_ifs": 0.25,
-   "gem_hrdps_continental": 0.154,
-   "ncep_hrrr_conus": 0.082,
+   "gem_hrdps_continental": 0.155,
+   "ncep_hrrr_conus": 0.081,
    "icon_seamless": 0.098,
    "gfs_global": 0.093
   },
-  "qpf_scale": 1.073
+  "qpf_scale": 1.074
  },
  "models": {
   "ncep_nbm_conus": {
-   "days": 1079,
-   "fc_total": 333.92,
-   "obs_total": 336.0,
+   "days": 1078,
+   "fc_total": 333.87,
+   "obs_total": 336.3,
    "bias_pct": -1,
    "mae_wet": 0.196,
    "pod": 0.72,
    "far": 0.09
   },
   "ecmwf_ifs": {
-   "days": 1079,
-   "fc_total": 264.68,
-   "obs_total": 336.0,
+   "days": 1078,
+   "fc_total": 264.62,
+   "obs_total": 336.3,
    "bias_pct": -21,
    "mae_wet": 0.211,
-   "pod": 0.69,
+   "pod": 0.68,
    "far": 0.1
   },
   "gem_hrdps_continental": {
-   "days": 1079,
-   "fc_total": 333.9,
-   "obs_total": 336.0,
+   "days": 1078,
+   "fc_total": 334.09,
+   "obs_total": 336.3,
    "bias_pct": -1,
-   "mae_wet": 0.205,
-   "pod": 0.7,
+   "mae_wet": 0.204,
+   "pod": 0.69,
    "far": 0.09
   },
   "ncep_hrrr_conus": {
-   "days": 1079,
-   "fc_total": 384.83,
-   "obs_total": 336.0,
-   "bias_pct": 15,
+   "days": 1078,
+   "fc_total": 384.88,
+   "obs_total": 336.3,
+   "bias_pct": 14,
    "mae_wet": 0.262,
    "pod": 0.71,
    "far": 0.11
   },
   "icon_seamless": {
-   "days": 1079,
-   "fc_total": 313.46,
-   "obs_total": 336.0,
+   "days": 1078,
+   "fc_total": 313.36,
+   "obs_total": 336.3,
    "bias_pct": -7,
    "mae_wet": 0.215,
    "pod": 0.68,
    "far": 0.11
   },
   "gfs_global": {
-   "days": 1079,
-   "fc_total": 261.82,
-   "obs_total": 336.0,
+   "days": 1078,
+   "fc_total": 261.88,
+   "obs_total": 336.3,
    "bias_pct": -22,
-   "mae_wet": 0.228,
-   "pod": 0.67,
+   "mae_wet": 0.227,
+   "pod": 0.66,
    "far": 0.06
   }
  },
  "blend": {
-  "days": 1079,
-  "fc_total": 334.83,
-  "obs_total": 336.0,
+  "days": 1078,
+  "fc_total": 335.08,
+  "obs_total": 336.3,
   "bias_pct": 0,
   "mae_wet": 0.171,
   "pod": 0.74,
@@ -84,29 +84,29 @@
  },
  "vs_nws": {
   "nws": {
-   "days": 950,
-   "fc_total": 203.86,
-   "obs_total": 323.8,
+   "days": 949,
+   "fc_total": 203.85,
+   "obs_total": 324.1,
    "bias_pct": -37,
-   "mae_wet": 0.24,
-   "pod": 0.61,
+   "mae_wet": 0.239,
+   "pod": 0.6,
    "far": 0.06
   },
   "blend": {
-   "days": 950,
-   "fc_total": 322.13,
-   "obs_total": 323.8,
+   "days": 949,
+   "fc_total": 322.38,
+   "obs_total": 324.1,
    "bias_pct": -1,
    "mae_wet": 0.174,
    "pod": 0.77,
    "far": 0.09
   },
   "since": "2026-09-24",
-  "wet_days": 596
+  "wet_days": 598
  },
  "snow": {
   "days": 269,
-  "fc_total": 595.8,
+  "fc_total": 596.1,
   "obs_total": 408.0,
   "bias_pct": 46,
   "mae": 1.6
@@ -121,7 +121,7 @@
    "mountain": "Mt. Baker",
    "km": 8.7,
    "obs_precip": 24.9,
-   "fc_precip": 22.67,
+   "fc_precip": 22.69,
    "obs_snow": 4.0,
    "fc_snow": 29.0
   },
@@ -134,7 +134,7 @@
    "mountain": "Mt. Baker",
    "km": 9.9,
    "obs_precip": 16.9,
-   "fc_precip": 21.27,
+   "fc_precip": 21.29,
    "obs_snow": 23.0,
    "fc_snow": 51.4
   },
@@ -147,9 +147,9 @@
    "mountain": "Glacier Peak",
    "km": 17.4,
    "obs_precip": 12.5,
-   "fc_precip": 12.08,
+   "fc_precip": 12.09,
    "obs_snow": 53.0,
-   "fc_snow": 65.6
+   "fc_snow": 65.7
   },
   {
    "triplet": "1171:WA:SNTL",
@@ -160,7 +160,7 @@
    "mountain": "Glacier Peak",
    "km": 20.1,
    "obs_precip": 10.9,
-   "fc_precip": 10.61,
+   "fc_precip": 10.63,
    "obs_snow": 18.0,
    "fc_snow": 9.9
   },
@@ -173,7 +173,7 @@
    "mountain": "Mt. Olympus",
    "km": 21.6,
    "obs_precip": 34.3,
-   "fc_precip": 32.38,
+   "fc_precip": 32.41,
    "obs_snow": 27.0,
    "fc_snow": 51.0
   },
@@ -185,8 +185,8 @@
    "elev_ft": 5150.0,
    "mountain": "Mt. Rainier",
    "km": 7.9,
-   "obs_precip": 15.4,
-   "fc_precip": 18.28,
+   "obs_precip": 15.6,
+   "fc_precip": 18.29,
    "obs_snow": 33.0,
    "fc_snow": 48.3
   },
@@ -199,7 +199,7 @@
    "mountain": "Mt. Rainier",
    "km": 16.8,
    "obs_precip": 7.4,
-   "fc_precip": 11.04,
+   "fc_precip": 11.05,
    "obs_snow": 2.0,
    "fc_snow": 1.1
   },
@@ -212,7 +212,7 @@
    "mountain": "Mt. Adams",
    "km": 16.5,
    "obs_precip": 10.5,
-   "fc_precip": 10.24,
+   "fc_precip": 10.25,
    "obs_snow": 20.0,
    "fc_snow": 19.6
   },
@@ -225,7 +225,7 @@
    "mountain": "Mt. Adams",
    "km": 24.2,
    "obs_precip": 18.0,
-   "fc_precip": 15.19,
+   "fc_precip": 15.21,
    "obs_snow": 21.0,
    "fc_snow": 12.0
   },
@@ -238,7 +238,7 @@
    "mountain": "Mt. St. Helens",
    "km": 2.9,
    "obs_precip": 29.3,
-   "fc_precip": 26.02,
+   "fc_precip": 26.04,
    "obs_snow": 29.0,
    "fc_snow": 24.2
   },
@@ -251,7 +251,7 @@
    "mountain": "Mt. St. Helens",
    "km": 5.2,
    "obs_precip": 24.5,
-   "fc_precip": 23.98,
+   "fc_precip": 24.0,
    "obs_snow": 11.0,
    "fc_snow": 15.7
   },
@@ -264,7 +264,7 @@
    "mountain": "Table Mountain",
    "km": 15.7,
    "obs_precip": 20.8,
-   "fc_precip": 16.76,
+   "fc_precip": 16.78,
    "obs_snow": 4.0,
    "fc_snow": 6.7
   },
@@ -277,9 +277,9 @@
    "mountain": "Table Mountain",
    "km": 23.0,
    "obs_precip": 12.6,
-   "fc_precip": 12.1,
+   "fc_precip": 12.11,
    "obs_snow": 3.0,
-   "fc_snow": 13.6
+   "fc_snow": 13.7
   },
   {
    "triplet": "651:OR:SNTL",
@@ -290,9 +290,9 @@
    "mountain": "Mt. Hood",
    "km": 6.0,
    "obs_precip": 12.2,
-   "fc_precip": 11.68,
+   "fc_precip": 11.69,
    "obs_snow": 17.0,
-   "fc_snow": 28.7
+   "fc_snow": 28.8
   },
   {
    "triplet": "712:OR:SNTL",
@@ -303,9 +303,9 @@
    "mountain": "Mt. Hood",
    "km": 10.1,
    "obs_precip": 16.0,
-   "fc_precip": 12.68,
+   "fc_precip": 12.69,
    "obs_snow": 12.0,
-   "fc_snow": 16.1
+   "fc_snow": 16.2
   },
   {
    "triplet": "302:OR:SNTL",
@@ -315,10 +315,10 @@
    "elev_ft": 7430.0,
    "mountain": "Sacajawea Peak",
    "km": 8.6,
-   "obs_precip": 8.9,
+   "obs_precip": 9.0,
    "fc_precip": 9.37,
    "obs_snow": 41.0,
-   "fc_snow": 67.1
+   "fc_snow": 67.2
   },
   {
    "triplet": "653:OR:SNTL",
@@ -328,10 +328,10 @@
    "elev_ft": 7840.0,
    "mountain": "Sacajawea Peak",
    "km": 9.6,
-   "obs_precip": 8.1,
-   "fc_precip": 8.86,
+   "obs_precip": 8.0,
+   "fc_precip": 8.87,
    "obs_snow": 37.0,
-   "fc_snow": 62.4
+   "fc_snow": 62.6
   },
   {
    "triplet": "614:OR:SNTL",
@@ -341,8 +341,8 @@
    "elev_ft": 2590.0,
    "mountain": "Mt. Jefferson",
    "km": 16.4,
-   "obs_precip": 10.0,
-   "fc_precip": 10.72,
+   "obs_precip": 10.1,
+   "fc_precip": 10.73,
    "obs_snow": 0.0,
    "fc_snow": 1.1
   },
@@ -381,7 +381,7 @@
    "mountain": "Mt. Thielsen",
    "km": 7.1,
    "obs_precip": 5.8,
-   "fc_precip": 8.5,
+   "fc_precip": 8.49,
    "obs_snow": 4.0,
    "fc_snow": 13.1
   },
@@ -394,7 +394,7 @@
    "mountain": "Mt. Thielsen",
    "km": 22.6,
    "obs_precip": 5.9,
-   "fc_precip": 3.79,
+   "fc_precip": 3.8,
    "obs_snow": 7.0,
    "fc_snow": 12.2
   },
@@ -407,7 +407,7 @@
    "mountain": "Crater Lake",
    "km": 13.5,
    "obs_precip": 7.9,
-   "fc_precip": 10.23,
+   "fc_precip": 10.24,
    "obs_snow": 21.0,
    "fc_snow": 42.8
   },
@@ -420,7 +420,7 @@
    "mountain": "Crater Lake",
    "km": 15.5,
    "obs_precip": 4.9,
-   "fc_precip": 4.82,
+   "fc_precip": 4.83,
    "obs_snow": 13.0,
    "fc_snow": 15.0
   }
