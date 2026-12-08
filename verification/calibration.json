@@ -1,18 +1,18 @@
 {
- "updated": "2026-12-06T12:11+00:00",
+ "updated": "2026-12-08T12:10+00:00",
  "window": [
-  "2026-10-22",
-  "2026-12-05"
+  "2026-10-24",
+  "2026-12-07"
  ],
  "wet_station_days": 654,
  "trust": 0.96,
  "weights": {
-  "ncep_nbm_conus": 0.322,
-  "ecmwf_ifs": 0.25,
-  "gem_hrdps_continental": 0.155,
+  "ncep_nbm_conus": 0.318,
+  "ecmwf_ifs": 0.252,
+  "gem_hrdps_continental": 0.156,
   "ncep_hrrr_conus": 0.081,
-  "icon_seamless": 0.098,
-  "gfs_global": 0.093
+  "icon_seamless": 0.099,
+  "gfs_global": 0.094
  },
- "qpf_scale": 1.074
+ "qpf_scale": 1.081
 }
