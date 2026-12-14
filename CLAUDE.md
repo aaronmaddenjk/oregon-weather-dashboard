@@ -190,6 +190,11 @@ Sidebar button order must match page index. `data-init` / `data-lazy` build maps
   card: blurb, round trip, Download GPX via window.WxGPX, OSM credit) and Trail Sections (bar "PNW 1000 in your
   trails", per-area chip + list; "in your trails" = >=60% of the hike within 50 m of a saved trail; Forecast/GPX).
   Credit "© OpenStreetMap contributors" wherever routes show (ODbL).
+- SEND TO GARMIN (owner, 2026-12-13): Map tab trail cards (your trails + PNW 1000) have "Send to Garmin" ->
+  `window.WxGarmin(name, parts)` in TRAILS_JS: the GPX (every part its own trkseg) to the share sheet when
+  navigator.canShare accepts the file (Chrome doesn't allow .gpx yet), else it's saved; on a computer it also opens
+  connect.garmin.com/modern/courses; a #wx-hint toast says what to do next. No direct push: Garmin's Courses API is for
+  approved companies only, and logging in as the owner (unofficial libraries) was ruled out.
 - Trail Sections tab (page6, `sections.py`, owner 2026-10-07): 57 named OR/WA areas to work through by hand
   on AllTrails. Live progress: WxMine's trails counted into the box holding most of each trail's points, drawn
   on an SVG map (no Mapbox map load); "done" ticks in sections.json in wx-trails (same wx-gh-token),

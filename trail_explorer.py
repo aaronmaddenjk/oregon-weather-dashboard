@@ -572,6 +572,13 @@ TRAILS_CSS = r"""
 .ex-list .more { color:var(--mut2); font-size:12px; cursor:default; }
 .ex-blurb { margin:0 0 10px; font-size:12.5px; line-height:1.5; color:var(--ink2); }
 .ex-credit { flex-basis:100%; font-size:10.5px; color:var(--faint); }
+.ex-garmin { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:6px 11px; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; }
+.ex-garmin:hover { border-color:var(--acc); color:var(--acc); }
+#wx-hint { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); z-index:60; max-width:min(440px, calc(100vw - 32px));
+  padding:10px 14px; border-radius:10px; background:var(--solid); color:var(--solid-ink); font-size:12.5px; line-height:1.45; box-shadow:0 4px 14px rgba(0,0,0,.3); }
+#wx-hint[hidden] { display:none; }
+#wx-hint a { color:inherit; }
+@media (max-width:760px) { #wx-hint { bottom:calc(84px + env(safe-area-inset-bottom,0px)); } }
 .ex-foot { margin:0; font-size:10.5px; color:var(--faint); line-height:1.5; }
 .lyr-ctl .lyr-trl.active { background:#EFE8F8; color:#4B2A7A; box-shadow:inset 0 0 0 1px #6B3FA8; }
 @media (max-width:1000px) { .rmap-row.trl { grid-template-columns:minmax(0,1fr); } .ex-side { height:auto; min-height:0; } }
@@ -693,13 +700,33 @@ window.WxP1K=(function(){var list=[],p=null,subs=[];
   return{load:load,list:function(){return list;},on:function(f){subs.push(f);},
     use:function(d){list=d||[];p=Promise.resolve(list);fire();}};   // use(): a list handed in directly (testing)
 })();
-// a trail's line as a GPX file the browser saves
-window.WxGPX=function(name,pts){var x=function(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
-  var g='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Oregon Weather dashboard (OSM data \u00A9 OpenStreetMap contributors, ODbL)" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>'+x(name)+'</name><trkseg>'+
-    pts.map(function(q){return '<trkpt lat="'+q[1].toFixed(6)+'" lon="'+q[0].toFixed(6)+'"/>';}).join('')+'</trkseg></trk>\n</gpx>\n';
-  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([g],{type:'application/gpx+xml'}));
-  a.download=name.replace(/[^A-Za-z0-9 ._-]+/g,'').trim().replace(/\s+/g,'-')+'.gpx';document.body.appendChild(a);a.click();
-  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);};
+// a trail's line as GPX text: pts = one line [[lon,lat],...] or several (each its own segment)
+function gpxText(name,pts){var x=function(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+  var parts=pts.length&&Array.isArray(pts[0][0])?pts:[pts];
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Oregon Weather dashboard (OSM data \u00A9 OpenStreetMap contributors, ODbL)" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>'+x(name)+'</name>'+
+    parts.map(function(seg){return '<trkseg>'+seg.map(function(q){return '<trkpt lat="'+q[1].toFixed(6)+'" lon="'+q[0].toFixed(6)+'"/>';}).join('')+'</trkseg>';}).join('')+'</trk>\n</gpx>\n';}
+function gpxName(name){return (name.replace(/[^A-Za-z0-9 ._-]+/g,'').trim().replace(/\s+/g,'-')||'trail')+'.gpx';}
+function gpxSave(name,text){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/gpx+xml'}));
+  a.download=gpxName(name);document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);}
+// the browser saves a trail's GPX
+window.WxGPX=function(name,pts){gpxSave(name,gpxText(name,pts));};
+// "Send to Garmin" (owner, 2026-12-13): Garmin only lets approved companies push courses into an account, so this hands
+// the GPX over: the phone's share sheet when the browser allows .gpx files (Chrome doesn't yet: then it saves the file),
+// and on a computer it saves the file and opens Garmin Connect's Courses page to import it. A hint says what's next.
+function wxHint(msg){var h=document.getElementById('wx-hint');
+  if(!h){h=document.createElement('div');h.id='wx-hint';h.setAttribute('role','status');document.body.appendChild(h);}
+  h.innerHTML=msg;h.hidden=false;clearTimeout(wxHint.t);wxHint.t=setTimeout(function(){h.hidden=true;},11000);}
+window.WxGarmin=function(name,pts){
+  var text=gpxText(name,pts),fname=gpxName(name),touch=window.matchMedia&&matchMedia('(pointer:coarse)').matches,file=null;
+  try{file=new File([text],fname,{type:'application/gpx+xml'});}catch(e){}
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:name}).catch(function(){});return;}
+  gpxSave(name,text);
+  if(touch)wxHint('<b>'+fname+'</b> saved. Open it from your downloads with a Garmin app (e.g. Garmin Explore), '
+    +'or import it at <a href="https://connect.garmin.com/modern/courses" target="_blank" rel="noopener">Garmin Connect \u2192 Courses</a>; it syncs to your watch.');
+  else{window.open('https://connect.garmin.com/modern/courses','_blank','noopener');
+    wxHint('<b>'+fname+'</b> saved. In Garmin Connect\u2019s Courses page (just opened): <b>Import</b> \u2192 choose the file \u2192 save, '
+      +'then <b>Send to Device</b>.');}};
 function allTrails(bb){   // AllTrails' explore map on this area (its search box doesn't take a URL query)
   var px=Math.max(0.01,(bb[2]-bb[0])*0.25),py=Math.max(0.008,(bb[3]-bb[1])*0.25),f=function(v){return v.toFixed(4);};
   return 'https://www.alltrails.com/explore?b_tl_lat='+f(bb[3]+py)+'&b_tl_lng='+f(bb[0]-px)+'&b_br_lat='+f(bb[1]-py)+'&b_br_lng='+f(bb[2]+px);}
@@ -805,6 +832,7 @@ window.TrailsLayer=function(map,opt){
       (t.act==='mtb'&&t.loss!=null?'<div>Descent<b>'+fmt(t.loss)+'\u2032</b></div>':'<div>High<b>'+fmt(t.hi)+'\u2032</b></div>')+'<div>Low<b>'+fmt(t.lo)+'\u2032</b></div></div>'+
       '<div class="ex-prof"></div>'+(uses?'<div class="ex-uses">'+uses+'</div>':'')+
       '<div class="ex-acts"><button class="ex-go" type="button">Forecast this trail</button>'+
+      (own?'<button class="ex-garmin" type="button" title="Save the route as a GPX course for your Garmin">Send to Garmin</button>':'')+
       (t.src==='p1k'?'<button class="ex-del ex-gpx" type="button">Download GPX</button><span class="ex-credit">Route: \u00A9 OpenStreetMap contributors</span>':
        t.src==='mine'?(t.link?'<a target="_blank" rel="noopener" href="'+esc(t.link)+'">'+siteOf(t.link)+' \u2197</a>':'')+
         '<button class="ex-del" type="button">Remove</button>':'<a target="_blank" rel="noopener" href="'+allTrails(t.bb)+'">Nearby hikes on AllTrails \u2197</a>')+'</div>';
@@ -814,6 +842,7 @@ window.TrailsLayer=function(map,opt){
     card.querySelector('.ex-go').onclick=function(){if(window.openTrailForecast)window.openTrailForecast(t.line,t.name+(t.num&&t.name.indexOf(t.num)<0?' (#'+t.num+')':''),t.link||'',t.src==='p1k'&&t.ptype==='out');};
     var del=card.querySelector('.ex-del:not(.ex-gpx)');if(del)del.onclick=function(){removeMine(t,del);};
     var gx=card.querySelector('.ex-gpx');if(gx)gx.onclick=function(){window.WxGPX(t.name,t.parts[0]);};
+    var gm=card.querySelector('.ex-garmin');if(gm)gm.onclick=function(){window.WxGarmin(t.name,t.parts);};
     card.querySelector('.ex-x').onclick=deselect;
     P.querySelectorAll('.ex-list li.sel').forEach(function(li){li.classList.remove('sel');});
     var li=P.querySelector('.ex-list li[data-i="'+i+'"]');if(li)li.classList.add('sel');}
