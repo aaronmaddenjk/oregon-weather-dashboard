@@ -330,7 +330,7 @@ def build(D, inline="data"):
   <tr><td class="px" style="padding:16px 24px 4px;"><div style="font-size:13px;font-weight:800;">Snow at Top of Cascade <span style="font-weight:600;color:{FAINT};">· the past week, then the next 7 days</span></div></td></tr>
   <tr><td class="px" style="padding:6px 24px 0;">
     <img src="{src['snow']}" width="552" alt="{html.escape(snow_alt)}" style="display:block;width:100%;max-width:552px;height:auto;border:0;">
-    <div style="font-size:11px;color:{FAINT};margin-top:6px;">Grey = the past week (estimated at Cascade's elevation) · plum = forecast new snow (paler: less sure) · dashed = today</div>
+    <div style="font-size:11px;color:{FAINT};margin-top:6px;">Grey = the past week (at Cascade's elevation: model snow corrected to the Mt Hood Test Site SNOTEL by the base) · plum = forecast new snow (paler: less sure) · dashed = today</div>
   </td></tr>
   <tr><td class="px" style="padding:20px 24px 4px;"><div style="font-size:13px;font-weight:800;">Highs and lows at Top of Cascade <span style="font-weight:600;color:{FAINT};">· the next 7 days</span></div></td></tr>
   <tr><td class="px" style="padding:6px 24px 0;">

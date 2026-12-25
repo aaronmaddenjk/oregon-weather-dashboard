@@ -292,9 +292,20 @@ Sidebar button order must match page index. `data-init` / `data-lazy` build maps
   = quietly nothing. A pick made before the fix wins (locPicked / ccSel / a search). Nothing stored.
   Test from the console: `wxLocateAt(lat, lon)`. Don't end a JS line in CITY_JS with a // comment that
   precedes more code on the same line (twice now that ate the rest of the line).
+- SNOW.FYI CARD (owner, 2026-12-25): Mt Hood tab, under the snow summary: their embed iframe
+  `https://snow.fyi/?mode=embed&resort=hoodmeadows` (624x560, lazy; also timberline-lodge, skibowl). Terms: personal-site
+  embeds OK if unchanged with branding/links kept (s5.4); scraping / automated access / their /api/v1/ NOT allowed (s4.2,
+  robots.txt) - never pull their numbers. Their data is Open-Meteo too; it follows the viewer's dark/light setting by itself.
+- MT HOOD PAST SNOW = SNOTEL (owner, 2026-12-25; was all model estimate): `hood_snotel()` reads Mt Hood Test Site
+  (651:OR:SNTL, 5,370 ft, by Meadows' base) daily SNWD + PRCP (a daily value = the reading at the END of that day, checked
+  against the hourly series) and hourly SNWD/PREC for the last 24 h. Meadows Base past days = measured depth gain (0 under
+  4" of depth). Top of Blue / Cascade (`snotel_refine`) = model snow x water factor (gauge / model base precip that day,
+  0.25-2.5) x k (`snotel_depth_ratio`: measured base gain / water-corrected model base snow on all-snow days, ~0.64 = fresh
+  snow settles; clamp 0.4-1.2, 0.65 default), never below the base gain. Feeds the snow summary, NEWS past (email), widget.
 - TEMIRA'S SECTION (fetch_gorge_snow_forecast): her site dropped the id="snow-forecast" wrapper (~Oct 2026); now an <h2>
   starting "MT HOOD SNOW FORECAST" + sibling paragraphs/figures up to the next heading (the post TITLE also says "Mt Hood
-  snow forecast" - match h2-h4 only, and copy elements so the page keeps its <time> for the date). Her section's charts
+  snow forecast" - match h2-h4 only, and copy elements so the page keeps its <time> for the date). Dec 2026: an
+  id="snow-forecast" came back on a tiny anchor (21 chars) - the wrapper is only used with 200+ chars of text. Her section's charts
   (figures, not the SUBSCRIBE banner) come along as <img> (dashboard card + email). The old wrapper is still tried first.
 - DAILY MT HOOD EMAIL (owner, 2026-10-14): `newsletter.py` builds it from `.cache/newsletter_data.json`,
   which each build writes from the global NEWS dict (each lift's 10 days from the Mt Hood table loop, the

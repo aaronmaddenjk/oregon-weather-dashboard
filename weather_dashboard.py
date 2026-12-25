@@ -3178,6 +3178,8 @@ def fetch_gorge_snow_forecast():
             return None, None, None
         soup = BeautifulSoup(r.content, "html.parser")
         div = soup.find(id="snow-forecast")
+        if div is not None and len(div.get_text(" ", strip=True)) < 200:
+            div = None   # (Dec 2026: the id is back, but on a small anchor - 21 characters, the forecast isn't in it)
         if not div:
             # her newer posts (Oct 2026): a "MT HOOD SNOW FORECAST" heading, then paragraphs up to the next heading
             # (a section heading, not the post title, which also says "Mt Hood snow forecast"; copies, so the
@@ -3206,12 +3208,12 @@ def fetch_gorge_snow_forecast():
                 posted = datetime.strptime(" ".join(m.groups()), "%B %d %Y").replace(tzinfo=ZoneInfo('America/Los_Angeles'))
         fresh = posted is not None and (now_pt.date() - posted.date()).days <= 2
         lines = [l for l in div.get_text(separator='\n', strip=True).split('\n')
-                 if l.strip() and 'MT HOOD SNOW FORECAST' not in l.upper()]
+                 if l.strip() and l.strip().upper() != 'MT HOOD SNOW FORECAST']
         body = '\n'.join(lines)
         offseason = any(k in body.lower() for k in ('end-of-season', 'end of season', 'see you next', 'off-season', 'offseason'))
         status = 'offseason' if offseason else ('current' if fresh and len(body) >= 80 else 'stale')
         paras = [p.get_text(strip=True) for p in div.find_all(['p', 'li'])]
-        paras = [x for x in paras if x and 'MT HOOD SNOW FORECAST' not in x.upper()] or [body[:500]]
+        paras = [x for x in paras if x and x.upper() != 'MT HOOD SNOW FORECAST'] or [body[:500]]
         forecast_html = ''.join(f'<p>{html.escape(x)}</p>' for x in paras)
         # her charts in the section (e.g. "Extended Mt Hood Snow Forecast"), not the subscribe banner
         for fig in div.find_all("figure"):
@@ -3288,11 +3290,99 @@ def fmt_depth(inches):
     return f'{inches:.2f}"'
 
 
+HOOD_SNOTEL = "651:OR:SNTL"   # Mt Hood Test Site, 5,370 ft, beside Meadows' base area
+_hood_obs, _hood_base = {}, {}   # the station's numbers (fetched once a build); Meadows Base's model precip
+
+
+def hood_snotel(now):
+    """Measured at the Mt Hood Test Site SNOTEL: {"days": {date: {"gain", "prcp"}}, "last24": {"gain", "prcp"} or None},
+    or None. gain = snow-depth increase (in; 0 when the depth is under 4", sensor noise on bare ground), prcp = gauge
+    water (in). A daily value is the reading at the END of that day (checked against the hourly series), so a day's
+    gain is its depth minus the day before's."""
+    if "v" in _hood_obs:
+        return _hood_obs["v"]
+    out = None
+    try:
+        api = "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data"
+        today = now.date()
+        d = requests.get(api, params={"stationTriplets": HOOD_SNOTEL, "elements": "SNWD,PRCP", "duration": "DAILY",
+                                      "beginDate": (today - timedelta(days=17)).isoformat(), "endDate": today.isoformat()},
+                         timeout=60).json()
+        v = {el["stationElement"]["elementCode"]: {x["date"][:10]: x["value"] for x in el.get("values", []) if x.get("value") is not None}
+             for rec in d for el in rec.get("data", [])}
+        sd, pr = v.get("SNWD", {}), v.get("PRCP", {})
+        days = {}
+        for k in range(1, 16):
+            dd = today - timedelta(days=k)
+            a, b = sd.get(dd.isoformat()), sd.get((dd - timedelta(days=1)).isoformat())
+            if a is None or b is None or pr.get(dd.isoformat()) is None:
+                continue
+            days[dd] = {"gain": max(0.0, float(a) - float(b)) if a >= 4 else 0.0, "prcp": float(pr[dd.isoformat()])}
+        last24 = None
+        try:   # the last 24 hours from the hourly series (station local standard time)
+            h = requests.get(api, params={"stationTriplets": HOOD_SNOTEL, "elements": "SNWD,PREC", "duration": "HOURLY",
+                                          "beginDate": (now - timedelta(hours=30)).strftime("%Y-%m-%d %H:%M"),
+                                          "endDate": (now + timedelta(hours=2)).strftime("%Y-%m-%d %H:%M")}, timeout=60).json()
+            hv = {el["stationElement"]["elementCode"]: [(datetime.strptime(x["date"][:16], "%Y-%m-%d %H:%M"), float(x["value"]))
+                                                         for x in el.get("values", []) if x.get("value") is not None]
+                  for rec in h for el in rec.get("data", [])}
+
+            def change(series):
+                if not series:
+                    return None
+                t1, v1 = series[-1]
+                old = [v for t, v in series if t <= t1 - timedelta(hours=24)]
+                return None if not old or now - t1 > timedelta(hours=4) else (v1, v1 - old[-1])
+            g, p = change(hv.get("SNWD")), change(hv.get("PREC"))
+            if g and p:
+                last24 = {"gain": max(0.0, g[1]) if g[0] >= 4 else 0.0, "prcp": max(0.0, p[1])}
+        except Exception as exc:
+            print(f"  WARNING: SNOTEL hourly unavailable ({exc})")
+        out = {"days": days, "last24": last24} if days else None
+        print(f"  SNOTEL Mt Hood Test Site: {len(days)} days" + (f", last 24 h {last24['gain']:.0f} in / {last24['prcp']:.2f} in water" if last24 else ""))
+    except Exception as exc:
+        print(f"  WARNING: SNOTEL Mt Hood Test Site unavailable ({exc})")
+    _hood_obs["v"] = out
+    return out
+
+
+def _water_factor(gauge, model_p):
+    """the gauge's water against the model's at the base that day: how much the model under- or over-did the storm"""
+    return 1.0 if model_p is None or model_p < 0.05 else min(2.5, max(0.25, gauge / model_p))
+
+
+def snotel_depth_ratio(base_snow, base_p, days):
+    """Measured depth gain at the base against the model's snowfall there (water-corrected), over the past days that
+    were all snow at the base (model ratio >= 7:1, so warm days with rain at 5,370 ft don't count). Fresh snow settles,
+    so the sensor gains less than what fell (~0.65 in the Oct 2026 backtest); this puts the lifts above in the same
+    terms as the base's measured number. Clamped 0.4-1.2; 0.65 without enough snowy days."""
+    got = want = 0.0
+    for dd, o in days.items():
+        p, sn = base_p.get(dd, 0.0), base_snow.get(dd, 0.0)
+        if p >= 0.1 and sn >= 7 * p:
+            got += o["gain"]
+            want += sn * _water_factor(o["prcp"], p)
+    return min(1.2, max(0.4, got / want)) if want >= 6 else 0.65
+
+
+def snotel_refine(pi, snow, base_p, obs, k=0.65):
+    """One past day (or the last 24 h) at lift pi: (inches, how). Meadows Base = the measured depth gain. Higher up,
+    the model's snow x the water factor (the gauge's catch against the model's base precipitation that day: a storm
+    the model under- or over-did is put right, while the rain / snow split by elevation stays the model's) x k
+    (snotel_depth_ratio: snowfall -> depth gain, like the base's number), never less than the base gain. Without the
+    station: the model's estimate."""
+    if obs is None:
+        return snow, "est"
+    if pi == 0:
+        return obs["gain"], "snotel"
+    return max(snow * _water_factor(obs["prcp"], base_p) * k, obs["gain"]), "adj"
+
+
 def snow_summary_html(pi, lat, lon, ev, now, entries):
     """OpenSnow-style snow summary for one point: the previous 5 days (owner, 2026-10-23; 15 are still
     fetched for the email's and widget's past week), the last 24 hours, and the next 10 days. The past is estimated like the forecast: Open-Meteo's
     recent-past record at the point's own elevation, through the same wet-bulb snow model."""
-    past, last24 = {}, 0.0
+    past, last24, past_p, last24_p = {}, 0.0, {}, 0.0
     try:
         d = requests.get("https://api.open-meteo.com/v1/forecast", params={
             "latitude": lat, "longitude": lon, "hourly": ["precipitation", "temperature_2m", "dew_point_2m"],
@@ -3305,12 +3395,30 @@ def snow_summary_html(pi, lat, lon, ev, now, entries):
             sn = new_snow_in(pr, tf, rh_from_dew(tf, dw) if tf is not None and dw is not None else None)[0]
             if dt.date() < now.date():
                 past[dt.date()] = past.get(dt.date(), 0.0) + sn
+                past_p[dt.date()] = past_p.get(dt.date(), 0.0) + pr
             if dt > now - timedelta(hours=24):
                 last24 += sn
+                last24_p += pr
     except Exception as exc:
         print(f"  WARNING: past snow unavailable ({exc})")
     today = now.date()
+    # measured history (owner, 2026-12-25): Meadows Base = the SNOTEL depth gain; the lifts above = the model
+    # corrected to the station's gauge (snotel_refine). Lift 0 runs first, so its model water is there for the rest.
+    obs = hood_snotel(now)
+    if pi == 0:
+        _hood_base.clear()
+        _hood_base.update({"p": past_p, "p24": last24_p,
+                           "k": snotel_depth_ratio(past, past_p, obs["days"]) if obs else 0.65})
+        if obs:
+            print(f"  Mt Hood past snow: lifts above the base scaled by {_hood_base['k']:.2f} (SNOTEL depth gain vs model snowfall)")
+    how, kk = {}, _hood_base.get("k", 0.65)
+    for k in range(15, 0, -1):
+        dd = today - timedelta(days=k)
+        past[dd], how[dd] = snotel_refine(pi, past.get(dd, 0.0), _hood_base.get("p", {}).get(dd), (obs or {}).get("days", {}).get(dd), kk)
+    last24, how24 = snotel_refine(pi, last24, _hood_base.get("p24"), (obs or {}).get("last24"), kk)
     days_past = [(today - timedelta(days=k), past.get(today - timedelta(days=k), 0.0)) for k in range(15, 0, -1)]
+    HOW = {"snotel": "measured at the Mt Hood Test Site SNOTEL", "adj": "estimated, corrected to the Mt Hood Test Site SNOTEL",
+           "est": "estimated"}
     fut = OrderedDict()
     for e in entries:
         dd = datetime.strptime(e["date_key"], "%Y-%m-%d").date()
@@ -3346,7 +3454,7 @@ def snow_summary_html(pi, lat, lon, ev, now, entries):
             wk = " ss-wk" if dd.weekday() >= 5 else ""
             hpx = 0 if v < 0.05 else max(3, round(52 * v / s_max))
             out += (f'<div class="ss-day{wk}{" ss-past" if past_side else ""}{" ss-zero" if v < 0.05 else ""}" style="grid-column:{col0 + k}" '
-                    f'title="{dd:%a %b} {dd.day}: {amt(v)}\u2033{" (estimated)" if past_side else " forecast"}">'
+                    f'title="{dd:%a %b} {dd.day}: {amt(v)}\u2033{" (" + HOW[how.get(dd, "est")] + ")" if past_side else " forecast"}">'
                     f'<div class="ss-bar"><b>{amt(v)}</b><em style="height:{hpx}px"></em></div><i>{dd.strftime("%a")[0]}<br>{dd.day}</i></div>')
         return out
 
@@ -3354,7 +3462,8 @@ def snow_summary_html(pi, lat, lon, ev, now, entries):
     grid = (group("Prev 1–5 days", shown, 1)
             + f'<div class="ss-now" style="grid-column:6;grid-row:1 / span 3"><div class="ss-lbl">Last 24 hours</div>'
               f'<div class="ss-big">{amt(last24, True)}″</div><div class="ss-when">{now:%a} {now.day} '
-              f'{now.strftime("%I:%M%p").lstrip("0").lower()[:-1]}<br><span>Estimated</span></div></div>'
+              f'{now.strftime("%I:%M%p").lstrip("0").lower()[:-1]}<br><span title="{HOW[how24]}">'
+              f'{ {"snotel": "Measured (SNOTEL)", "adj": "Corrected to SNOTEL", "est": "Estimated"}[how24]}</span></div></div>'
             + group("Next 1–5 days", days_fut[0:5], 7)
             + (group("Next 6–10 days", days_fut[5:10], 12) if nf > 5 else "")
             + cells(shown, 1, True) + cells(days_fut, 7, False))
@@ -4029,6 +4138,7 @@ def build_ski_page():
     .hood-fc .ski-section { margin-bottom:0; }
     .hood-fc .wp-header { margin:0 0 4px 2px; }
     .hood-sum { margin-bottom:28px; }
+    .hood-sfyi { margin-bottom:28px; }
     .ss-wrap { overflow-x:auto; background:var(--card); border-radius:10px; box-shadow:0 1px 4px rgba(0,0,0,0.08); padding:14px 16px 10px; }
     .ss-grid { display:grid; grid-template-rows:auto auto auto; column-gap:4px; min-width:600px; }
     .ss-grp { grid-row:1 / span 2; text-align:center; padding:0 2px 8px; }
@@ -4224,8 +4334,16 @@ def build_ski_page():
                   + '</div>' + gorge_card + '</div>')
     full_html += ('<div class="hood-sum"><div class="hood-fc-head"><h2 class="sec-h">Snow summary</h2>' + pick +
                   '</div><div class="ss-wrap">' + ''.join(snow_sums) + '</div>'
-                  '<div class="ss-foot"><span class="ss-key ss-key-p"></span>Past days: estimated from recent model analyses at the point\u2019s elevation \u00b7 '
+                  '<div class="ss-foot"><span class="ss-key ss-key-p"></span>Past days: snow-depth gain measured at the Mt Hood Test Site SNOTEL (5,370\u2032, by the base area); '
+                  'higher up, model snowfall corrected to that station\u2019s gauge and depth \u00b7 '
                   '<span class="ss-key"></span>Next days: the forecast above \u00b7 wet-bulb rain/snow split</div></div>')
+    # SNOW.fyi's 14-day forecast card for Meadows (owner, 2026-12-25): their own embed, shown unchanged as their terms
+    # (s5.4) ask - no restyling, their branding and links kept; personal sites may embed it. Pulling their data is not
+    # allowed (s4.2), so it stays an iframe; lazy so it loads only when scrolled to.
+    full_html += ('<div class="hood-sfyi"><h2 class="sec-h">SNOW.fyi forecast</h2>'
+                  '<iframe src="https://snow.fyi/?mode=embed&amp;resort=hoodmeadows" width="100%" height="560" '
+                  'style="max-width:624px;display:block;border:0" frameborder="0" loading="lazy" title="SNOW.fyi Forecast"></iframe>'
+                  '<div class="ss-foot">Mt Hood Meadows from SNOW.fyi (their 14-day model forecast, shown as they provide it)</div></div>')
     # then, as on Cities and Trails: the map, and the next 24 hours for the chosen point
     full_html += (
         '<div class="dashboard-layout">'
