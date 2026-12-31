@@ -711,7 +711,8 @@ function gpxSave(name,text){var a=document.createElement('a');a.href=URL.createO
 // the browser saves a trail's GPX
 window.WxGPX=function(name,pts){gpxSave(name,gpxText(name,pts));};
 // "Send to Garmin" (owner, 2026-12-13): Garmin only lets approved companies push courses into an account, so this hands
-// the GPX over: the phone's share sheet when the browser allows .gpx files (Chrome doesn't yet: then it saves the file),
+// the GPX over: the phone's share sheet when the browser allows .gpx files, else it saves the file. Chrome's canShare()
+// says yes to .gpx but share() then refuses it, so a refusal (anything but the person closing the sheet) also saves;
 // and on a computer it saves the file and opens Garmin Connect's Courses page to import it. A hint says what's next.
 function wxHint(msg){var h=document.getElementById('wx-hint');
   if(!h){h=document.createElement('div');h.id='wx-hint';h.setAttribute('role','status');document.body.appendChild(h);}
@@ -719,14 +720,15 @@ function wxHint(msg){var h=document.getElementById('wx-hint');
 window.WxGarmin=function(name,pts){
   var text=gpxText(name,pts),fname=gpxName(name),touch=window.matchMedia&&matchMedia('(pointer:coarse)').matches,file=null;
   try{file=new File([text],fname,{type:'application/gpx+xml'});}catch(e){}
-  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
-    navigator.share({files:[file],title:name}).catch(function(){});return;}
-  gpxSave(name,text);
+  function save(){gpxSave(name,text);
   if(touch)wxHint('<b>'+fname+'</b> saved. Open it from your downloads with a Garmin app (e.g. Garmin Explore), '
     +'or import it at <a href="https://connect.garmin.com/modern/courses" target="_blank" rel="noopener">Garmin Connect \u2192 Courses</a>; it syncs to your watch.');
   else{window.open('https://connect.garmin.com/modern/courses','_blank','noopener');
     wxHint('<b>'+fname+'</b> saved. In Garmin Connect\u2019s Courses page (just opened): <b>Import</b> \u2192 choose the file \u2192 save, '
-      +'then <b>Send to Device</b>.');}};
+      +'then <b>Send to Device</b>.');}}
+  if(touch&&file&&navigator.canShare&&navigator.canShare({files:[file]}))
+    navigator.share({files:[file],title:name}).catch(function(e){if(!e||e.name!=='AbortError')save();});
+  else save();};
 function allTrails(bb){   // AllTrails' explore map on this area (its search box doesn't take a URL query)
   var px=Math.max(0.01,(bb[2]-bb[0])*0.25),py=Math.max(0.008,(bb[3]-bb[1])*0.25),f=function(v){return v.toFixed(4);};
   return 'https://www.alltrails.com/explore?b_tl_lat='+f(bb[3]+py)+'&b_tl_lng='+f(bb[0]-px)+'&b_br_lat='+f(bb[1]-py)+'&b_br_lng='+f(bb[2]+px);}
